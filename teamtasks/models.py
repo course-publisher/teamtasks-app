@@ -1,0 +1,112 @@
+"""Pydantic models shared by the API, repositories and CLI."""
+
+from datetime import datetime
+from typing import Literal
+
+from pydantic import BaseModel, Field, field_validator
+
+Priority = Literal["low", "medium", "high"]
+Status = Literal["todo", "in_progress", "done"]
+
+
+def _not_null(value: object) -> object:
+    if value is None:
+        raise ValueError("may not be null")
+    return value
+
+
+class TeamCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+
+
+class TeamUpdate(TeamCreate):
+    pass
+
+
+class Team(TeamCreate):
+    id: int
+    created_at: datetime
+
+
+class MemberCreate(BaseModel):
+    team_id: int
+    name: str = Field(min_length=1, max_length=100)
+    email: str = Field(min_length=3, max_length=254)
+    timezone: str = Field(
+        default="UTC",
+        description="IANA timezone name, for example Europe/London.",
+    )
+
+
+class MemberUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=100)
+    email: str | None = Field(default=None, min_length=3, max_length=254)
+    timezone: str | None = None
+
+    @field_validator("name", "email", "timezone")
+    @classmethod
+    def check_not_null(cls, value: str | None) -> str | None:
+        return _not_null(value)
+
+
+class Member(MemberCreate):
+    id: int
+    created_at: datetime
+
+
+class TaskCreate(BaseModel):
+    team_id: int
+    title: str = Field(min_length=1, max_length=200)
+    description: str = ""
+    assignee_id: int | None = None
+    priority: Priority = "medium"
+    due_at: datetime | None = Field(
+        default=None,
+        description="When the task is due, in the assignee's local time.",
+    )
+    tags: list[str] | None = None
+
+
+class TaskUpdate(BaseModel):
+    title: str | None = Field(default=None, min_length=1, max_length=200)
+    description: str | None = None
+    assignee_id: int | None = None
+    priority: Priority | None = None
+    status: Status | None = None
+    due_at: datetime | None = None
+    tags: list[str] | None = None
+
+
+class Task(BaseModel):
+    id: int
+    team_id: int
+    title: str
+    description: str = ""
+    assignee_id: int | None = None
+    priority: Priority = "medium"
+    status: Status = "todo"
+    due_at: datetime | None = None
+    tags: list[str] | None = None
+    created_at: datetime
+    updated_at: datetime
+    completed_at: datetime | None = None
+
+
+class TaskPage(BaseModel):
+    items: list[Task]
+    next_offset: int | None = None
+
+
+class CommentCreate(BaseModel):
+    author_id: int | None = None
+    body: str = Field(min_length=1)
+
+
+class CommentUpdate(BaseModel):
+    body: str = Field(min_length=1)
+
+
+class Comment(CommentCreate):
+    id: int
+    task_id: int
+    created_at: datetime
