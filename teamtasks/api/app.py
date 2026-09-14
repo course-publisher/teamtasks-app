@@ -3,7 +3,7 @@
 from fastapi import FastAPI
 
 from teamtasks import __version__
-from teamtasks.api.routes import members, teams
+from teamtasks.api.routes import members, tasks, teams
 
 
 def create_app() -> FastAPI:
@@ -14,6 +14,7 @@ def create_app() -> FastAPI:
     )
     app.include_router(teams.router)
     app.include_router(members.router)
+    app.include_router(tasks.router)
 
     @app.get("/health", tags=["health"])
     def health() -> dict[str, str]:
