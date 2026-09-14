@@ -1,0 +1,90 @@
+import pytest
+
+
+@pytest.fixture
+def team_id(client):
+    return client.post("/teams", json={"name": "Platform"}).json()["id"]
+
+
+@pytest.fixture
+def create_task(client, team_id):
+    def _create_task(**overrides):
+        body = {"team_id": team_id, "title": "Write the docs"} | overrides
+        response = client.post("/tasks", json=body)
+        assert response.status_code == 201
+        return response.json()
+
+    return _create_task
+
+
+def test_create_task(create_task):
+    task = create_task(priority="high", tags=["docs"])
+
+    assert task["status"] == "todo"
+    assert task["priority"] == "high"
+    assert task["tags"] == ["docs"]
+
+
+def test_create_task_for_missing_team_is_404(client):
+    response = client.post("/tasks", json={"team_id": 999, "title": "Nope"})
+
+    assert response.status_code == 404
+
+
+def test_title_is_required(client, team_id):
+    response = client.post("/tasks", json={"team_id": team_id, "title": ""})
+
+    assert response.status_code == 422
+
+
+def test_get_task(client, create_task):
+    task = create_task()
+
+    response = client.get(f"/tasks/{task['id']}")
+
+    assert response.status_code == 200
+    assert response.json()["title"] == "Write the docs"
+
+
+def test_list_tasks_filters_by_status(client, create_task):
+    create_task(title="One")
+    create_task(title="Two")
+
+    response = client.get("/tasks", params={"status": "todo"})
+
+    assert response.status_code == 200
+    assert [t["title"] for t in response.json()["items"]] == ["One", "Two"]
+
+
+def test_list_tasks_respects_limit(client, create_task):
+    for i in range(3):
+        create_task(title=f"Task {i}")
+
+    response = client.get("/tasks", params={"limit": 2})
+
+    body = response.json()
+    assert len(body["items"]) == 2
+    assert body["next_offset"] is not None
+
+
+def test_list_tasks_rejects_large_limit(client):
+    response = client.get("/tasks", params={"limit": 500})
+
+    assert response.status_code == 422
+
+
+def test_update_task(client, create_task):
+    task = create_task()
+
+    response = client.patch(f"/tasks/{task['id']}", json={"priority": "low"})
+
+    assert response.status_code == 200
+    assert response.json()["priority"] == "low"
+
+
+def test_delete_task(client, create_task):
+    task = create_task()
+
+    response = client.delete(f"/tasks/{task['id']}")
+
+    assert response.status_code == 204

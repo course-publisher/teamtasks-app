@@ -1,5 +1,7 @@
 import pytest
+from fastapi.testclient import TestClient
 
+from teamtasks.api.app import create_app
 from teamtasks.db import connect, init_db
 from teamtasks.models import MemberCreate, TaskCreate, TeamCreate
 from teamtasks.repository import members as members_repo
@@ -20,6 +22,12 @@ def conn(db_path):
     init_db(connection)
     yield connection
     connection.close()
+
+
+@pytest.fixture
+def client(db_path):
+    with TestClient(create_app()) as test_client:
+        yield test_client
 
 
 @pytest.fixture
