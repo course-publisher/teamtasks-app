@@ -88,3 +88,22 @@ def test_delete_task(client, create_task):
     response = client.delete(f"/tasks/{task['id']}")
 
     assert response.status_code == 204
+
+
+def test_complete_task_sets_completed_at(client, create_task):
+    task = create_task()
+
+    response = client.post(f"/tasks/{task['id']}/complete")
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "done"
+    assert response.json()["completed_at"] is not None
+
+
+def test_invalid_status_change_is_a_conflict(client, create_task):
+    task = create_task()
+    client.post(f"/tasks/{task['id']}/complete")
+
+    response = client.patch(f"/tasks/{task['id']}", json={"status": "in_progress"})
+
+    assert response.status_code == 409

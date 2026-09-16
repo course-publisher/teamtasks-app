@@ -8,6 +8,7 @@ from teamtasks.api.deps import DB
 from teamtasks.models import Status, Task, TaskCreate, TaskPage, TaskUpdate
 from teamtasks.repository import tasks as tasks_repo
 from teamtasks.repository import teams as teams_repo
+from teamtasks.services.transitions import InvalidTransition, apply_status
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
 
@@ -55,7 +56,23 @@ def update_task(task_id: int, data: TaskUpdate, db: DB) -> Task:
     if task is None:
         raise HTTPException(status_code=404, detail="Task not found")
     fields = data.model_dump(exclude_unset=True)
-    return tasks_repo.update_task(db, task_id, fields)
+    new_status = fields.pop("status", None)
+    if fields:
+        task = tasks_repo.update_task(db, task_id, fields)
+    if new_status is not None:
+        try:
+            task = apply_status(db, task, new_status)
+        except InvalidTransition as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from None
+    return task
+
+
+@router.post("/{task_id}/complete", response_model=Task)
+def complete_task(task_id: int, db: DB) -> Task:
+    task = tasks_repo.get_task(db, task_id)
+    if task is None:
+        raise HTTPException(status_code=404, detail="Task not found")
+    return apply_status(db, task, "done")
 
 
 @router.delete("/{task_id}", status_code=204)
