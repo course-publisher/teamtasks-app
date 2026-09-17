@@ -1,9 +1,9 @@
 """Pydantic models shared by the API, repositories and CLI."""
 
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, computed_field, field_validator
 
 Priority = Literal["low", "medium", "high"]
 Status = Literal["todo", "in_progress", "done"]
@@ -90,6 +90,24 @@ class Task(BaseModel):
     created_at: datetime
     updated_at: datetime
     completed_at: datetime | None = None
+
+    def is_overdue(self, now: datetime | None = None) -> bool:
+        """Return True if the task has passed its due date and isn't done."""
+        if self.due_at is None or self.status == "done":
+            return False
+        if now is None:
+            now = datetime.now(UTC).replace(tzinfo=None)
+        return self.due_at < now
+
+    @computed_field
+    @property
+    def display_status(self) -> str:
+        """The status shown to users: "open", "overdue" or "done"."""
+        if self.status == "done":
+            return "done"
+        if self.is_overdue():
+            return "overdue"
+        return "open"
 
 
 class TaskPage(BaseModel):
