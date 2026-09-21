@@ -1,0 +1,106 @@
+"""Command-line interface: `uv run teamtasks --help`."""
+
+import sqlite3
+from datetime import datetime
+from typing import Annotated
+
+import typer
+
+from teamtasks.db import connect, init_db
+from teamtasks.models import TaskCreate
+from teamtasks.repository import tasks as tasks_repo
+from teamtasks.services.transitions import InvalidTransition, apply_status
+
+app = typer.Typer(
+    help="Manage your team's tasks from the terminal.", no_args_is_help=True
+)
+
+
+def _open_db() -> sqlite3.Connection:
+    conn = connect()
+    init_db(conn)
+    return conn
+
+
+@app.command("list")
+def list_tasks(
+    team: Annotated[int | None, typer.Option(help="Only show this team.")] = None,
+    status: Annotated[
+        str | None, typer.Option(help="todo, in_progress or done.")
+    ] = None,
+    assignee: Annotated[int | None, typer.Option(help="Member ID.")] = None,
+    tag: Annotated[str | None, typer.Option(help="Only tasks with this tag.")] = None,
+    limit: Annotated[int, typer.Option(help="Tasks per page.")] = 20,
+    offset: Annotated[int, typer.Option(help="Where to start.")] = 0,
+) -> None:
+    """List tasks, one page at a time."""
+    conn = _open_db()
+    tasks, next_offset = tasks_repo.list_tasks(
+        conn,
+        team_id=team,
+        status=status,
+        assignee_id=assignee,
+        tag=tag,
+        limit=limit,
+        offset=offset,
+    )
+    if not tasks:
+        typer.echo("No tasks found.")
+        return
+    for task in tasks:
+        due = f"{task.due_at:%Y-%m-%d %H:%M}" if task.due_at else "-"
+        typer.echo(
+            f"{task.id:>4}  {task.display_status:<8}  {task.priority:<6}  "
+            f"{due:<16}  {task.title}"
+        )
+    if next_offset is not None:
+        typer.echo(f"\nMore tasks: run again with --offset {next_offset}")
+
+
+@app.command("add")
+def add_task(
+    title: str,
+    team: Annotated[int, typer.Option(help="Team ID.")],
+    assignee: Annotated[int | None, typer.Option(help="Member ID.")] = None,
+    priority: Annotated[str, typer.Option(help="low, medium or high.")] = "medium",
+    due: Annotated[
+        datetime | None,
+        typer.Option(
+            help="Due date, in the assignee's local time.",
+            formats=["%Y-%m-%d", "%Y-%m-%d %H:%M"],
+        ),
+    ] = None,
+    tag: Annotated[
+        list[str] | None, typer.Option(help="Tag; repeat for more than one.")
+    ] = None,
+) -> None:
+    """Add a task."""
+    conn = _open_db()
+    task = tasks_repo.create_task(
+        conn,
+        TaskCreate(
+            team_id=team,
+            title=title,
+            assignee_id=assignee,
+            priority=priority,
+            due_at=due,
+            tags=tag or None,
+        ),
+    )
+    typer.echo(f"Created task {task.id}: {task.title}")
+
+
+@app.command("done")
+def mark_done(task_id: int) -> None:
+    """Mark a task as done."""
+    conn = _open_db()
+    task = tasks_repo.get_task(conn, task_id)
+    if task is None:
+        typer.echo(f"Task {task_id} not found.", err=True)
+        raise typer.Exit(code=1)
+    try:
+        apply_status(conn, task, "done")
+    except InvalidTransition as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(code=1) from None
+    typer.echo(f"Task {task_id} marked as done.")
