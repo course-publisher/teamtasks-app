@@ -6,9 +6,12 @@ from typing import Annotated
 
 import typer
 
+from teamtasks.config import database_path
 from teamtasks.db import connect, init_db
 from teamtasks.models import TaskCreate
 from teamtasks.repository import tasks as tasks_repo
+from teamtasks.repository import teams as teams_repo
+from teamtasks.seed import seed_database
 from teamtasks.services.transitions import InvalidTransition, apply_status
 
 app = typer.Typer(
@@ -104,3 +107,21 @@ def mark_done(task_id: int) -> None:
         typer.echo(str(exc), err=True)
         raise typer.Exit(code=1) from None
     typer.echo(f"Task {task_id} marked as done.")
+
+
+@app.command("seed")
+def seed() -> None:
+    """Fill an empty database with demo data."""
+    conn = _open_db()
+    if teams_repo.list_teams(conn):
+        typer.echo(
+            "The database already has data. Run scripts/reset_db.sh to start again.",
+            err=True,
+        )
+        raise typer.Exit(code=1)
+    summary = seed_database(conn)
+    typer.echo(
+        f"Seeded {summary.teams} teams, {summary.members} members, "
+        f"{summary.tasks} tasks and {summary.comments} comments "
+        f"into {database_path()}"
+    )
