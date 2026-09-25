@@ -108,6 +108,17 @@ def list_tasks(
     return tasks, next_offset
 
 
+def all_tasks(conn: sqlite3.Connection, team_id: int | None = None) -> list[Task]:
+    """Return every task, optionally for one team, without paging."""
+    if team_id is None:
+        rows = conn.execute("SELECT * FROM tasks ORDER BY id").fetchall()
+    else:
+        rows = conn.execute(
+            "SELECT * FROM tasks WHERE team_id = ? ORDER BY id", (team_id,)
+        ).fetchall()
+    return [_to_task(row) for row in rows]
+
+
 def update_task(
     conn: sqlite3.Connection, task_id: int, fields: dict[str, Any]
 ) -> Task | None:

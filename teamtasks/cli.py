@@ -2,12 +2,14 @@
 
 import sqlite3
 from datetime import datetime
+from pathlib import Path
 from typing import Annotated
 
 import typer
 
 from teamtasks.config import database_path
 from teamtasks.db import connect, init_db
+from teamtasks.export import write_csv
 from teamtasks.models import TaskCreate
 from teamtasks.repository import tasks as tasks_repo
 from teamtasks.repository import teams as teams_repo
@@ -125,3 +127,18 @@ def seed() -> None:
         f"{summary.tasks} tasks and {summary.comments} comments "
         f"into {database_path()}"
     )
+
+
+@app.command("export")
+def export(
+    output: Annotated[Path, typer.Option(help="CSV file to write.")] = Path(
+        "tasks.csv"
+    ),
+    team: Annotated[int | None, typer.Option(help="Only export this team.")] = None,
+) -> None:
+    """Export tasks to a CSV file."""
+    conn = _open_db()
+    tasks = tasks_repo.all_tasks(conn, team_id=team)
+    with output.open("w", newline="", encoding="utf-8") as out:
+        count = write_csv(tasks, out)
+    typer.echo(f"Exported {count} tasks to {output}")

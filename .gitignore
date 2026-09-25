@@ -15,6 +15,7 @@ htmlcov/
 # Local data
 data/
 *.db
+*.csv
 
 # Editors and OS
 .vscode/
