@@ -92,3 +92,9 @@ def test_update_member_to_existing_email_is_a_conflict(client, team_id, member_i
     response = client.patch(f"/members/{member_id}", json={"email": "sam@example.com"})
 
     assert response.status_code == 409
+
+
+def test_update_member_rejects_unknown_timezone(client, member_id):
+    response = client.patch(f"/members/{member_id}", json={"timezone": "Mars/Base"})
+
+    assert response.status_code == 422

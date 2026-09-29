@@ -2,6 +2,7 @@
 
 from datetime import UTC, datetime
 from typing import Literal
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import BaseModel, Field, computed_field, field_validator
 
@@ -12,6 +13,16 @@ Status = Literal["todo", "in_progress", "done"]
 def _not_null(value: object) -> object:
     if value is None:
         raise ValueError("may not be null")
+    return value
+
+
+def _known_timezone(value: str | None) -> str | None:
+    if value is None:
+        return value
+    try:
+        ZoneInfo(value)
+    except (ZoneInfoNotFoundError, ValueError) as exc:
+        raise ValueError(f"unknown timezone: {value}") from exc
     return value
 
 
@@ -37,6 +48,11 @@ class MemberCreate(BaseModel):
         description="IANA timezone name, for example Europe/London.",
     )
 
+    @field_validator("timezone")
+    @classmethod
+    def check_timezone(cls, value: str) -> str:
+        return _known_timezone(value)
+
 
 class MemberUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=100)
@@ -47,6 +63,11 @@ class MemberUpdate(BaseModel):
     @classmethod
     def check_not_null(cls, value: str | None) -> str | None:
         return _not_null(value)
+
+    @field_validator("timezone")
+    @classmethod
+    def check_timezone(cls, value: str | None) -> str | None:
+        return _known_timezone(value)
 
 
 class Member(MemberCreate):

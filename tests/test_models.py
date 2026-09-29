@@ -1,5 +1,9 @@
 from datetime import datetime, timedelta
 
+import pytest
+from pydantic import ValidationError
+
+from teamtasks.models import MemberCreate
 from teamtasks.services.transitions import apply_status
 
 NOW = datetime(2026, 6, 1, 12, 0)
@@ -30,3 +34,16 @@ def test_done_task_is_not_overdue(make_task, conn):
 def test_display_status(make_task):
     assert make_task(due_at=datetime(2000, 1, 1)).display_status == "overdue"
     assert make_task(due_at=datetime(2999, 1, 1)).display_status == "open"
+
+
+def test_member_timezone_must_be_known():
+    with pytest.raises(ValidationError):
+        MemberCreate(team_id=1, name="Jo", email="jo@example.com", timezone="Mars/Base")
+
+
+def test_member_timezone_accepts_iana_names():
+    member = MemberCreate(
+        team_id=1, name="Jo", email="jo@example.com", timezone="Asia/Tokyo"
+    )
+
+    assert member.timezone == "Asia/Tokyo"
