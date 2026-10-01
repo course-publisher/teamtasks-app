@@ -1,6 +1,6 @@
 [project]
 name = "teamtasks"
-version = "0.1.0"
+version = "0.2.0"
 description = "A small task tracker for teams, with a REST API and a CLI."
 readme = "README.md"
 license = "MIT"
