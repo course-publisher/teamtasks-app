@@ -1,7 +1,7 @@
 """Command-line interface: `uv run teamtasks --help`."""
 
 import sqlite3
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from typing import Annotated
 
@@ -14,6 +14,7 @@ from teamtasks.models import TaskCreate
 from teamtasks.repository import tasks as tasks_repo
 from teamtasks.repository import teams as teams_repo
 from teamtasks.seed import seed_database
+from teamtasks.services.digest import build_digest, render_digest
 from teamtasks.services.transitions import InvalidTransition, apply_status
 
 app = typer.Typer(
@@ -142,3 +143,20 @@ def export(
     with output.open("w", newline="", encoding="utf-8") as out:
         count = write_csv(tasks, out)
     typer.echo(f"Exported {count} tasks to {output}")
+
+
+@app.command("digest")
+def digest(
+    team: Annotated[int, typer.Option(help="Team ID.")],
+    day: Annotated[
+        datetime | None,
+        typer.Option(help="Show the digest for this date.", formats=["%Y-%m-%d"]),
+    ] = None,
+) -> None:
+    """Show what is overdue, due today and due tomorrow for a team."""
+    conn = _open_db()
+    result = build_digest(conn, team, today=day.date() if day else date.today())
+    if result is None:
+        typer.echo(f"Team {team} not found.", err=True)
+        raise typer.Exit(code=1)
+    typer.echo(render_digest(result), nl=False)

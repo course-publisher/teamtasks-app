@@ -51,7 +51,7 @@ uv run teamtasks --help
 | `teamtasks/api/` | FastAPI app and routes |
 | `teamtasks/models.py` | Pydantic models |
 | `teamtasks/repository/` | SQL for each table |
-| `teamtasks/services/` | Business rules (status changes) |
+| `teamtasks/services/` | Business rules (status changes, the digest) |
 | `teamtasks/cli.py` | The command-line tool |
 | `tests/` | The test suite |
 
