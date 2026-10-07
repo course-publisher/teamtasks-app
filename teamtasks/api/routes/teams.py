@@ -1,12 +1,14 @@
 """Team endpoints."""
 
 import sqlite3
+from datetime import date
 
 from fastapi import APIRouter, HTTPException
 
 from teamtasks.api.deps import DB
 from teamtasks.models import Team, TeamCreate, TeamUpdate
 from teamtasks.repository import teams as teams_repo
+from teamtasks.services.digest import Digest, build_digest
 
 router = APIRouter(prefix="/teams", tags=["teams"])
 
@@ -50,3 +52,11 @@ def rename_team(team_id: int, data: TeamUpdate, db: DB) -> Team:
 def delete_team(team_id: int, db: DB) -> None:
     if not teams_repo.delete_team(db, team_id):
         raise HTTPException(status_code=404, detail="Team not found")
+
+
+@router.get("/{team_id}/digest", response_model=Digest)
+def team_digest(team_id: int, db: DB, day: date | None = None) -> Digest:
+    digest = build_digest(db, team_id, today=day)
+    if digest is None:
+        raise HTTPException(status_code=404, detail="Team not found")
+    return digest

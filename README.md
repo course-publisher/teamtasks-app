@@ -37,6 +37,7 @@ This creates `data/teamtasks.db` with three teams, their members and about sixty
 Run the server with uvicorn and open <http://127.0.0.1:8000/docs> for the interactive docs.
 
 The main resources are `/teams`, `/members`, `/tasks` and `/tasks/{task_id}/comments`.
+Each team also has a digest at `/teams/{team_id}/digest`.
 
 ## The CLI
 
