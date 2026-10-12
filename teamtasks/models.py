@@ -87,6 +87,13 @@ class TaskCreate(BaseModel):
     )
     tags: list[str] | None = None
 
+    @field_validator("due_at")
+    @classmethod
+    def check_due_at_has_no_offset(cls, value: datetime | None) -> datetime | None:
+        if value is not None and value.tzinfo is not None:
+            raise ValueError("due_at must be a local time without a timezone offset")
+        return value
+
 
 class TaskUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=200)
@@ -96,6 +103,13 @@ class TaskUpdate(BaseModel):
     status: Status | None = None
     due_at: datetime | None = None
     tags: list[str] | None = None
+
+    @field_validator("due_at")
+    @classmethod
+    def check_due_at_has_no_offset(cls, value: datetime | None) -> datetime | None:
+        if value is not None and value.tzinfo is not None:
+            raise ValueError("due_at must be a local time without a timezone offset")
+        return value
 
 
 class Task(BaseModel):

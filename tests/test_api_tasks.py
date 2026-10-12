@@ -107,3 +107,16 @@ def test_invalid_status_change_is_a_conflict(client, create_task):
     response = client.patch(f"/tasks/{task['id']}", json={"status": "in_progress"})
 
     assert response.status_code == 409
+
+
+def test_due_at_with_offset_is_rejected(client, team_id):
+    response = client.post(
+        "/tasks",
+        json={
+            "team_id": team_id,
+            "title": "Ship it",
+            "due_at": "2026-05-01T17:00:00+02:00",
+        },
+    )
+
+    assert response.status_code == 422

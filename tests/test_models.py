@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 import pytest
 from pydantic import ValidationError
 
-from teamtasks.models import MemberCreate
+from teamtasks.models import MemberCreate, TaskCreate
 from teamtasks.services.transitions import apply_status
 
 NOW = datetime(2026, 6, 1, 12, 0)
@@ -47,3 +47,8 @@ def test_member_timezone_accepts_iana_names():
     )
 
     assert member.timezone == "Asia/Tokyo"
+
+
+def test_due_at_must_not_have_an_offset():
+    with pytest.raises(ValidationError):
+        TaskCreate(team_id=1, title="Ship it", due_at="2026-05-01T17:00:00+02:00")
