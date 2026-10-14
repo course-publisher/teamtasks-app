@@ -16,6 +16,7 @@ htmlcov/
 data/
 *.db
 *.csv
+.env
 
 # Editors and OS
 .vscode/
