@@ -160,3 +160,15 @@ def digest(
         typer.echo(f"Team {team} not found.", err=True)
         raise typer.Exit(code=1)
     typer.echo(render_digest(result), nl=False)
+
+
+@app.command("serve")
+def serve(
+    host: Annotated[str, typer.Option(help="Interface to listen on.")] = "127.0.0.1",
+    port: Annotated[int, typer.Option(help="Port to listen on.")] = 8000,
+    reload: Annotated[bool, typer.Option(help="Reload when code changes.")] = False,
+) -> None:
+    """Run the API server."""
+    import uvicorn
+
+    uvicorn.run("teamtasks.api.app:app", host=host, port=port, reload=reload)
