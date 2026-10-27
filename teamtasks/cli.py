@@ -11,6 +11,7 @@ from teamtasks.config import database_path
 from teamtasks.db import connect, init_db
 from teamtasks.export import write_csv
 from teamtasks.models import TaskCreate
+from teamtasks.repository import members as members_repo
 from teamtasks.repository import tasks as tasks_repo
 from teamtasks.repository import teams as teams_repo
 from teamtasks.seed import seed_database
@@ -53,11 +54,13 @@ def list_tasks(
     if not tasks:
         typer.echo("No tasks found.")
         return
+    names = {member.id: member.name for member in members_repo.list_members(conn)}
     for task in tasks:
         due = f"{task.due_at:%Y-%m-%d %H:%M}" if task.due_at else "-"
+        who = names.get(task.assignee_id, "-") if task.assignee_id else "-"
         typer.echo(
             f"{task.id:>4}  {task.display_status:<8}  {task.priority:<6}  "
-            f"{due:<16}  {task.title}"
+            f"{due:<16}  {who:<16}  {task.title}"
         )
     if next_offset is not None:
         typer.echo(f"\nMore tasks: run again with --offset {next_offset}")
