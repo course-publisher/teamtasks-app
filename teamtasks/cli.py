@@ -85,6 +85,14 @@ def add_task(
 ) -> None:
     """Add a task."""
     conn = _open_db()
+    if teams_repo.fetchTeam(conn, team) is None:
+        typer.echo(f"Team {team} not found.", err=True)
+        raise typer.Exit(code=1)
+    if assignee is not None:
+        member = members_repo.get_member(conn, assignee)
+        if member is None or member.team_id != team:
+            typer.echo(f"Member {assignee} is not in team {team}.", err=True)
+            raise typer.Exit(code=1)
     task = tasks_repo.create_task(
         conn,
         TaskCreate(

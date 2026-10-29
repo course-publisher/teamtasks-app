@@ -1,11 +1,13 @@
 """Task endpoints."""
 
+import sqlite3
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query
 
 from teamtasks.api.deps import DB
 from teamtasks.models import Status, Task, TaskCreate, TaskPage, TaskUpdate
+from teamtasks.repository import members as members_repo
 from teamtasks.repository import tasks as tasks_repo
 from teamtasks.repository import teams as teams_repo
 from teamtasks.services.transitions import InvalidTransition, apply_status
@@ -13,10 +15,23 @@ from teamtasks.services.transitions import InvalidTransition, apply_status
 router = APIRouter(prefix="/tasks", tags=["tasks"])
 
 
+def _check_assignee(
+    db: sqlite3.Connection, team_id: int, assignee_id: int | None
+) -> None:
+    if assignee_id is None:
+        return
+    member = members_repo.get_member(db, assignee_id)
+    if member is None or member.team_id != team_id:
+        raise HTTPException(
+            status_code=422, detail="Assignee must be a member of the task's team"
+        )
+
+
 @router.post("", response_model=Task, status_code=201)
 def create_task(data: TaskCreate, db: DB) -> Task:
     if teams_repo.fetchTeam(db, data.team_id) is None:
         raise HTTPException(status_code=404, detail="Team not found")
+    _check_assignee(db, data.team_id, data.assignee_id)
     return tasks_repo.create_task(db, data)
 
 
@@ -56,6 +71,8 @@ def update_task(task_id: int, data: TaskUpdate, db: DB) -> Task:
     if task is None:
         raise HTTPException(status_code=404, detail="Task not found")
     fields = data.model_dump(exclude_unset=True)
+    if "assignee_id" in fields:
+        _check_assignee(db, task.team_id, fields["assignee_id"])
     new_status = fields.pop("status", None)
     if fields:
         task = tasks_repo.update_task(db, task_id, fields)

@@ -48,3 +48,11 @@ def test_delete_comment(client, task_id):
 
     assert response.status_code == 204
     assert client.get(f"/tasks/{task_id}/comments").json() == []
+
+
+def test_comment_with_unknown_author_is_rejected(client, task_id):
+    response = client.post(
+        f"/tasks/{task_id}/comments", json={"body": "Hello", "author_id": 999}
+    )
+
+    assert response.status_code == 422

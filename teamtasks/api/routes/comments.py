@@ -4,6 +4,7 @@ from fastapi import APIRouter, HTTPException
 from teamtasks.api.deps import DB
 from teamtasks.models import Comment, CommentCreate, CommentUpdate
 from teamtasks.repository import comments as comments_repo
+from teamtasks.repository import members as members_repo
 from teamtasks.repository import tasks as tasks_repo
 
 router = APIRouter(prefix='/tasks/{task_id}/comments', tags=['comments'])
@@ -13,6 +14,8 @@ router = APIRouter(prefix='/tasks/{task_id}/comments', tags=['comments'])
 def add_comment(task_id: int, data: CommentCreate, db: DB) -> Comment | dict[str, str]:
     if tasks_repo.get_task(db, task_id) is None:
         return {'error': 'Task not found'}
+    if data.author_id is not None and members_repo.get_member(db, data.author_id) is None:
+        raise HTTPException(status_code=422, detail='Author not found')
     return comments_repo.add_comment(db, task_id, data)
 
 

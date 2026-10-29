@@ -75,3 +75,9 @@ def test_done_with_unknown_task(conn):
     result = runner.invoke(app, ["done", "999"])
 
     assert result.exit_code == 1
+
+
+def test_add_task_with_unknown_team(conn):
+    result = runner.invoke(app, ["add", "Write the docs", "--team", "999"])
+
+    assert result.exit_code == 1

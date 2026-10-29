@@ -120,3 +120,41 @@ def test_due_at_with_offset_is_rejected(client, team_id):
     )
 
     assert response.status_code == 422
+
+
+@pytest.fixture
+def member_id(client, team_id):
+    body = {"team_id": team_id, "name": "Jo", "email": "jo@example.com"}
+    return client.post("/members", json=body).json()["id"]
+
+
+def test_unknown_assignee_is_rejected(client, team_id):
+    body = {"team_id": team_id, "title": "Ship it", "assignee_id": 999}
+
+    response = client.post("/tasks", json=body)
+
+    assert response.status_code == 422
+
+
+def test_assignee_from_another_team_is_rejected(client, member_id):
+    other_id = client.post("/teams", json={"name": "Other"}).json()["id"]
+    body = {"team_id": other_id, "title": "Ship it", "assignee_id": member_id}
+
+    response = client.post("/tasks", json=body)
+
+    assert response.status_code == 422
+
+
+def test_reassigning_to_another_team_is_rejected(client, create_task):
+    task = create_task()
+    other_id = client.post("/teams", json={"name": "Other"}).json()["id"]
+    outsider = client.post(
+        "/members",
+        json={"team_id": other_id, "name": "Sam", "email": "sam@example.com"},
+    ).json()
+
+    response = client.patch(
+        f"/tasks/{task['id']}", json={"assignee_id": outsider["id"]}
+    )
+
+    assert response.status_code == 422
