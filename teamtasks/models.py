@@ -104,6 +104,11 @@ class TaskUpdate(BaseModel):
     due_at: datetime | None = None
     tags: list[str] | None = None
 
+    @field_validator("title", "description", "priority", "status")
+    @classmethod
+    def check_not_null(cls, value: str | None) -> str | None:
+        return _not_null(value)
+
     @field_validator("due_at")
     @classmethod
     def check_due_at_has_no_offset(cls, value: datetime | None) -> datetime | None:

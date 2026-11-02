@@ -158,3 +158,12 @@ def test_reassigning_to_another_team_is_rejected(client, create_task):
     )
 
     assert response.status_code == 422
+
+
+@pytest.mark.parametrize("field", ["title", "description", "priority", "status"])
+def test_update_rejects_null_for_required_fields(client, create_task, field):
+    task = create_task()
+
+    response = client.patch(f"/tasks/{task['id']}", json={field: None})
+
+    assert response.status_code == 422
