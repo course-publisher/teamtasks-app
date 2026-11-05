@@ -12,7 +12,7 @@ You can use it through a REST API or from the command line.
 
 ```bash
 git clone <this repository>
-cd claude-course-exercises
+cd teamtasks-app
 uv sync
 ```
 
