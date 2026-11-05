@@ -10,7 +10,7 @@ from teamtasks.models import Status, Task, TaskCreate, TaskPage, TaskUpdate
 from teamtasks.repository import members as members_repo
 from teamtasks.repository import tasks as tasks_repo
 from teamtasks.repository import teams as teams_repo
-from teamtasks.services.transitions import InvalidTransition, apply_status
+from teamtasks.services.transitions import InvalidTransition, apply_status, transition
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
 
@@ -74,14 +74,14 @@ def update_task(task_id: int, data: TaskUpdate, db: DB) -> Task:
     if "assignee_id" in fields:
         _check_assignee(db, task.team_id, fields["assignee_id"])
     new_status = fields.pop("status", None)
-    if fields:
-        task = tasks_repo.update_task(db, task_id, fields)
     if new_status is not None:
         try:
-            task = apply_status(db, task, new_status)
+            fields |= transition(task, new_status)
         except InvalidTransition as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from None
-    return task
+    if not fields:
+        return task
+    return tasks_repo.update_task(db, task_id, fields)
 
 
 @router.post("/{task_id}/complete", response_model=Task)

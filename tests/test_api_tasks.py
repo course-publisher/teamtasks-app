@@ -167,3 +167,15 @@ def test_update_rejects_null_for_required_fields(client, create_task, field):
     response = client.patch(f"/tasks/{task['id']}", json={field: None})
 
     assert response.status_code == 422
+
+
+def test_rejected_status_change_saves_nothing(client, create_task):
+    task = create_task()
+    client.post(f"/tasks/{task['id']}/complete")
+
+    response = client.patch(
+        f"/tasks/{task['id']}", json={"title": "Changed", "status": "in_progress"}
+    )
+
+    assert response.status_code == 409
+    assert client.get(f"/tasks/{task['id']}").json()["title"] == "Write the docs"
